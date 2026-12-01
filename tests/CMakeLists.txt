@@ -97,3 +97,9 @@ if(Python3_FOUND)
   # the routes every node of the family serves, the routes the panel calls, and the stand-in node the panel is tried against
   add_test(NAME routes COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/check_routes.py)
 endif()
+
+# the sign-in and set-up screens run in a made-up browser: nothing typed is lost when the language changes (skipped without Node.js)
+find_program(NODE_PROGRAM node)
+if(NODE_PROGRAM)
+  add_test(NAME login_panel COMMAND ${NODE_PROGRAM} ${CMAKE_CURRENT_SOURCE_DIR}/check_login_panel.mjs)
+endif()
