@@ -32,6 +32,7 @@ extern "C" {
 #include "psram_mem.hpp"
 #include "improv_serial.hpp"
 #include "ble_provision.hpp"
+#include "gateway_rescue.hpp"
 #include "github_update.hpp"
 #include "clock_sync.hpp"
 #include "mqtt_link.hpp"
@@ -161,7 +162,7 @@ extern "C" void app_main() {
     armor::relay_outputs::start(settings, settings.node_id);   // every relay starts open
     armor::analoginputs::start(settings);
     // The switching image only (CONFIG_ARMOR_SWITCHING, off by default; empty in every other image): it listens to the commands of the server from the broker's first connection.
-    if (settings.mqtt.enabled) armor::switching::start(settings.node_id, settings.command_key, [](const std::string& topic, const std::string& payload) { armor::mqtt_link::publish(topic, payload); });
+    if (settings.mqtt.enabled) armor::switching::start(settings.node_id, settings.command_key, settings.switch_require_key, [](const std::string& topic, const std::string& payload) { armor::mqtt_link::publish(topic, payload); });
   }
   if (!setup) armor::manager::start(settings, [](const std::string& topic, const std::string& payload) { armor::mqtt_link::publish(topic, payload); });
 
@@ -173,6 +174,29 @@ extern "C" void app_main() {
     armor::network::arm_rescue(armor::netplan::plan_network(settings, true, armor::store::setup_code(), armor::store::mac_tail(), armor::store::mac_sum()), 90);
   }
   if (!network_ok) ESP_LOGE(kTag, "the network could not be started: the node stays local");
+  // A fixed address that is wrong: after a while with no answer from the gateway the set-up network opens beside it, and closes when the gateway is back (system.gateway_rescue).
+  if (network_ok) {
+    const armor::netplan::Plan rescue_plan = armor::netplan::plan_network(settings, true, armor::store::setup_code(), armor::store::mac_tail(), armor::store::mac_sum());
+    armor::gatewayrescue::Config rescue;
+    rescue.enabled = settings.gateway_rescue;
+    rescue.setup = setup;
+    rescue.dhcp = settings.ip.dhcp;
+    rescue.own_access_point = plan.ap.enabled;
+    rescue.station = plan.station;
+    rescue.wired = plan.wired;
+    rescue.after_s = settings.gateway_rescue_after_s;
+    rescue.ap.ssid = rescue_plan.ap.ssid;
+    rescue.ap.password = rescue_plan.ap.password;
+    rescue.ap.country = rescue_plan.ap.country;
+    rescue.ap.channel = rescue_plan.ap.channel;
+    rescue.ap.max_clients = rescue_plan.ap.max_clients;
+    rescue.ap.tx_power_dbm = rescue_plan.ap.tx_power_dbm;
+    rescue.has_ip = [] { return armor::network::status().has_ip; };
+    rescue.other_access_point = [] { return armor::network::status().ap_active; };
+    rescue.broker_connected = [] { return armor::mqtt_link::connected(); };
+    rescue.upload_running = [] { return armor::github_update::writing(); };
+    armor::gatewayrescue::start(rescue);
+  }
   armor::clocksync::start(settings);
   armor::improv_serial::start();   // Improv Wi-Fi over the USB cable (ESP Web Tools)
   const bool panel_ok = network_ok && armor::web::start(settings);
