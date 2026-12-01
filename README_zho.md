@@ -22,14 +22,14 @@
   <img src="https://img.shields.io/badge/Language-C%2B%2B17-00599c.svg" alt="Language">
   <img src="https://img.shields.io/badge/Meters-PZEM--004T%20%2F%20017-ffb020.svg" alt="Meters">
   <img src="https://img.shields.io/badge/Checks-376%2C195-2ea44f.svg" alt="Checks">
-  <img src="https://img.shields.io/badge/Tests-32%20host%20programs-2ea44f.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-33%20host%20programs-2ea44f.svg" alt="Tests">
   <img src="https://img.shields.io/badge/Version-0.6.3-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-functional-00E5FF.svg" alt="Maturity">
 </p>
 
 ---
 
-**诚实性检查 - 今天真正能运行的部分：** 核心（PZEM-004T v3 和 PZEM-017 电表的帧、轮询它们的总线、节点的消息、模拟输入和切换规则：32 个测试程序中的 390,369 项检查，其中 375,039 项针对切换规则）在计算机上用替身电表和接触器测试，它生成的消息被 ARMOR-COMMON 接受。节点固件（设置、串行线路、面板的电表和读数页面、蓝牙、签名更新）可在 ESP-IDF 5.5.5 容器中为两种板子构建。**它从未在板上运行，没有连接任何电表或接触器，这里的任何东西都不会切换任何设备。**
+**诚实性检查 - 今天真正能运行的部分：** 核心（PZEM-004T v3 和 PZEM-017 电表的帧、轮询它们的总线、节点的消息、模拟输入和切换规则：33 个测试程序中的 390,369 项检查，其中 375,039 项针对切换规则）在计算机上用替身电表和接触器测试，它生成的消息被 ARMOR-COMMON 接受。节点固件（设置、串行线路、面板的电表和读数页面、蓝牙、签名更新）可在 ESP-IDF 5.5.5 容器中为两种板子构建。**它从未在板上运行，没有连接任何电表或接触器，这里的任何东西都不会切换任何设备。**
 
 ---
 
@@ -41,7 +41,7 @@
 | 成熟度 | 可用 |
 | 角色 | 电气现场节点：电表、输入和开关操作（家族：Field Nodes，上级：ARMOR-COMMON） |
 | 技术栈 | C++17, ESP-IDF 5.5.5, ESP32-S3 |
-| 测试 | 32 个主机程序和 7 项 Python 检查（`ctest`） |
+| 测试 | 33 个主机程序和 7 项 Python 检查（`ctest`） |
 | 设备 | PZEM-004T v3 和 PZEM-017 电表（最多 16 台）、模拟输入、继电器；开关操作默认关闭 |
 | 运行位置 | ESP32-S3 电路板（以太网或 Wi-Fi）；主机测试可在任何计算机上运行 |
 | 真实硬件 | 暂无：没有制作板子，也没有连接电表或接触器；不会切换任何设备 |
@@ -58,7 +58,7 @@
 | 领域 | 状态 | 在这里的含义 |
 |---|---|---|
 | 软件 | 🟢 | 固件可在 ESP-IDF 5.5.5 容器中为两块板（Wi-Fi 和以太网）构建。 |
-| 测试 | 🟢 | 32 个主机程序中的 390,369 项检查通过（`ctest`），其中 375,039 项针对切换规则；电表和接触器均为模拟。 |
+| 测试 | 🟢 | 33 个主机程序中的 390,369 项检查通过（`ctest`），其中 375,039 项针对切换规则；电表和接触器均为模拟。 |
 | 协议与数据 | 🟡 | PZEM-004T v3 和 PZEM-017 的帧与读数已对照文档中的帧和录制的样本检查；目前还没有电表响应过。 |
 | 界面 | 🟡 | 网页面板的电表和读数页面已在浏览器中对模拟节点测试过，尚未在板子上测试。 |
 | 硬件 | 🔴 | 尚未制作板子，也没有连接电表或接触器：还没有在真实设备上运行过。 |
@@ -204,7 +204,7 @@ cmake -S tests -B build/host && cmake --build build/host && ctest --test-dir bui
 python -I tools/armor_ci_validate.py
 ```
 
-`ctest` 运行 32 个主机测试程序和 7 个 Python 检查；主机程序使用 `-Werror` 构建。
+`ctest` 运行 33 个主机测试程序和 7 个 Python 检查；主机程序使用 `-Werror` 构建。
 
 Python 检查：八种语言的面板文字、任务、保存路径、受锁保护的蓝牙会话以及面板调用的路由（部分节点还包括 HTTP 状态码或字体字形）
 
@@ -227,6 +227,7 @@ Python 检查：八种语言的面板文字、任务、保存路径、受锁保�
 | 现象 | 原因 | 处理 |
 |---|---|---|
 | 忘记了密码，或节点不再加入网络 | 处于设置状态且 90 秒后仍无地址的节点会开启自己的 Wi-Fi `ARMOR-SETUP-xxxxxx`（打开 `http://192.168.4.1/`） | 要重新开始，请在上电后 30 秒内按住 BOOT 8 秒（会清除设置和用户），或使用面板中的*恢复出厂设置* |
+| 需要固定地址，或填错了地址 | 所有开发板都可在*网络*页面或首次设置画面选择 DHCP 或固定地址（掩码、网关、DNS）；重启后生效，地址填错不会开启设置接入点 | 连接节点自带的 Wi-Fi 网络（在 *Wi-Fi* 页面保持开启），打开 `http://192.168.4.1/` 修正；最后的办法是按住 BOOT（见上一行） |
 | 来自 GitHub 的更新被拒绝 | 发布版缺少校验和或签名，或二者不匹配（`e_no_checksum`、`e_no_signature`、`e_checksum_mismatch`、`e_bad_signature`），没有适用于此电路板的镜像（`e_no_asset_for_board`），或属于另一个项目（`e_wrong_firmware`） | 节点未发生任何变化；请重试，或由管理员手动上传文件 |
 | 开关显示故障 | 接触器没有按命令显示断开或闭合（`kDidNotOpen`、`kDidNotClose`）；会保持到被确认 | 检查辅助触点的接线，然后发送 `acknowledge` |
 | 命令被拒绝 | 开关操作已关闭（`switching_enabled` 为 false）、令牌无效或已过期，或节点刚才没有布防 | 重新布防并用新令牌发送命令 |
