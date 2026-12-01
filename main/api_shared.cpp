@@ -39,6 +39,10 @@ extern "C" {
 #include "zigbee_bridge.hpp"
 
 namespace armor::api {
+namespace {
+// A whole Settings is more than a kilobyte: the task of the panel keeps its copies on the heap, never on its stack (it overflowed once).
+std::unique_ptr<config::Settings> settings_copy() { return std::unique_ptr<config::Settings>(new config::Settings(store::settings())); }
+}  // namespace
 
 std::string version_text() { return esp_app_get_description()->version; }
 
@@ -160,7 +164,8 @@ void write_flash(json::Writer& w) {
 }
 
 std::string status_json() {
-  const config::Settings s = store::settings();
+  const std::unique_ptr<config::Settings> s_held = settings_copy();
+  const config::Settings& s = *s_held;
   const mqtt_link::Status m = mqtt_link::status();
   const esp_partition_t* running = esp_ota_get_running_partition();
   const membudget::Snapshot mem = memory::snapshot();   // heap_free below counts the external RAM too; these three are the internal memory on its own
@@ -195,7 +200,7 @@ std::string status_json() {
 std::string remote_state_json() {
   json::Writer w;
   const std::string message = manager::last_message();
-  w.begin_object().field("node_id", store::settings().node_id).key("message").raw(message.empty() ? "null" : message).key("relays").raw(relay_outputs::json()).end_object();
+  w.begin_object().field("node_id", settings_copy()->node_id).key("message").raw(message.empty() ? "null" : message).key("relays").raw(relay_outputs::json()).end_object();
   return w.str();
 }
 
@@ -220,7 +225,8 @@ std::string meters_json() {
 }
 
 std::string io_json() {
-  const config::Settings s = store::settings();
+  const std::unique_ptr<config::Settings> s_held = settings_copy();
+  const config::Settings& s = *s_held;
   json::Writer w;
   w.begin_object().key("zigbee").raw(zigbee::status_json(s.zigbee, zigbee_bridge::status()));
   w.key("relays").raw(relay_outputs::json());
@@ -242,14 +248,16 @@ std::string readings_json() {
 }
 
 std::string config_get_json() {
-  const config::Settings s = store::settings();
+  const std::unique_ptr<config::Settings> s_held = settings_copy();
+  const config::Settings& s = *s_held;
   json::Writer w;
   w.begin_object().key("config").raw(config::to_json(s, false)).field("channel_auto", config::effective_channel(s.ap, store::mac_sum())).field("firmware", version_text()).end_object();
   return w.str();
 }
 
 std::string config_export_json() {
-  const config::Settings s = store::settings();
+  const std::unique_ptr<config::Settings> s_held = settings_copy();
+  const config::Settings& s = *s_held;
   json::Writer w;
   w.begin_object().key("config").raw(config::to_json(s, true)).field("firmware", version_text()).end_object();
   return w.str();
