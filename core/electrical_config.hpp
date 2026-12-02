@@ -86,6 +86,7 @@ struct Settings : NodeSettings, IoSettings {   // what every node has (core/node
   std::array<MeterSetting, kMeterCount> meters;
   std::array<AnalogSetting, board::kAnalogCount> analogs;
   adcstream::StreamSettings analog_stream;   // how the inputs are read: one sample at a time (the default), or as a stream filled by the converter itself
+  bool switch_require_key = false;   // switching.require_key: the switching image (CONFIG_ARMOR_SWITCHING) does not switch while the node has no command key; off, as the node always was
   std::string command_key;   // 64 hexadecimal digits, the `command_key` of GET /api/v1/admin/nodes/{id}/token of the server (while its option commands.require_sig is on): with a key here the node takes only commands the server signed; empty: any command of the contract, as before; a secret, never shown again
 };
 
@@ -118,6 +119,7 @@ inline void read_settings(const json::Value& document, Settings& s, Problems& pr
   if (!document.is_object()) { bad(problems, "", "invalid"); return; }
   node_read(document, s, problems);
   read_secret(document, "command_key", s.command_key, "command_key", problems);
+  if (const json::Value* switching = document.get("switching"); switching != nullptr && switching->is_object()) read_bool(*switching, "require_key", s.switch_require_key, "switching.require_key", problems);
   if (const json::Value* bus = document.get("bus"); bus != nullptr && bus->is_object()) {
     read_int(*bus, "rx", s.bus.rx, -1, board::kLastGpio, "bus.rx", problems);
     read_int(*bus, "tx", s.bus.tx, -1, board::kLastGpio, "bus.tx", problems);
@@ -276,6 +278,7 @@ inline std::string to_json(const Settings& s, bool secrets) {
   w.begin_object();
   node_write_head(w, s, secrets);
   if (secrets) w.field("command_key", s.command_key); else w.field("command_key_set", !s.command_key.empty());
+  w.key("switching").begin_object().field("require_key", s.switch_require_key).end_object();
   w.key("bus").begin_object().field("rx", s.bus.rx).field("tx", s.bus.tx).field("de", s.bus.de).field("baud", s.bus.baud);
   if (s.bus.stop_bits != 1) w.field("stop_bits", s.bus.stop_bits);
   w.field("poll_s", s.bus.poll_s).field("check_settings_s", s.bus.check_settings_s).end_object();
