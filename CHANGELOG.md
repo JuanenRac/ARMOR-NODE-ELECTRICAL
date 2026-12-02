@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **The switching image requires a command key by default:** the build option `ARMOR_SWITCH_REQUIRE_KEY` is now on (it was off), so a switching image built without changing it adds the transfer switch as not allowed on a node that has no `command_key`: every close is refused and the state says `switching_enabled` false. Migration: whoever builds the switching image must give the node a `command_key`, or turn the option off in the menu "Switching image" (bench only). Images that are published are not affected (they never carry the switching code). Host test only; nothing has run on a board.
+
 ## [0.6.4] - Safer web server, selectable address and switchable backup networks
 
 - **A fixed address that gets no answer from the gateway opens the rescue network:** with `system.gateway_rescue` on (the default) and a fixed address, a node that hears nothing from its gateway (a ping, the gateway's answer to an address request, or its broker) for `system.gateway_rescue_after_s` seconds (300 by default, 120 to 3600) opens its set-up Wi-Fi network, with its password, so the address can be corrected; nothing is erased, and it closes when the gateway answers again and never under a firmware upload. The rule is shared with the other nodes and tested on a computer; the panel offers both settings in the eight languages. Nothing here has run on a board.
