@@ -104,10 +104,10 @@ config ARMOR_SWITCHING
 config ARMOR_SWITCH_REQUIRE_KEY
     bool "The SWITCHING image does not switch unless the node has a command key"
     depends on ARMOR_SWITCHING
-    default n
+    default y
     help
-        OFF by default (the image behaves as before). On: when the node has no command_key the transfer switch is added as not allowed, every close is refused and the state says
-        switching_enabled false; a node with a key takes only the commands the server signed. Meant for the image that moves contactors.
+        ON by default. When the node has no command_key the transfer switch is added as not allowed, every close is refused and the state says
+        switching_enabled false; a node with a key takes only the commands the server signed. Meant for the image that moves contactors. To build an image that switches without a key (bench only), set this to n.
 
 config ARMOR_SWITCH_COIL_A_GPIO
     int "GPIO of the coil of source A"

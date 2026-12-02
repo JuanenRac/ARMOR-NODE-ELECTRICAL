@@ -91,6 +91,8 @@ if(Python3_FOUND)
   add_test(NAME task_safety COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/check_task_safety.py)
   # every task that keeps the node's job going (meters, analog inputs, relays, the Zigbee radio) is watched by the task watchdog
   add_test(NAME watchdog COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/check_watchdog.py)
+  # the switching image asks for the command key by default (ARMOR_SWITCH_REQUIRE_KEY is on unless someone turns it off)
+  add_test(NAME switch_key_default COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/check_switch_key_default.py)
   # a saved time zone applies at once; the panel can still say that a restart is needed
   add_test(NAME save_paths COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/check_save_paths.py)
   # the Bluetooth set-up keeps the session of the phone under its lock, and a request or an answer never crosses to another connection
