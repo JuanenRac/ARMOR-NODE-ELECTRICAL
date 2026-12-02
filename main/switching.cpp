@@ -104,7 +104,7 @@ void on_command(const std::string&, const std::string& payload) {
 }
 }  // namespace
 
-void start(const std::string& node_id, const std::string& command_key, Publish publish) {
+void start(const std::string& node_id, const std::string& command_key, bool require_key, Publish publish) {
   open_pins();
   g_node_id = node_id;
   g_publish = std::move(publish);
@@ -116,11 +116,13 @@ void start(const std::string& node_id, const std::string& command_key, Publish p
   config.id = kSwitchId;
   config.label = "Transfer";
 #ifdef CONFIG_ARMOR_SWITCH_REQUIRE_KEY
-  config.transfer.allowed = electrical::SwitchSet::switching_allowed(true, command_key);
-  if (!config.transfer.allowed) ESP_LOGW(kTag, "no command key: this image was built to require one, so it does not switch");
+  constexpr bool kBuildRequiresKey = true;
 #else
-  config.transfer.allowed = true;
+  constexpr bool kBuildRequiresKey = false;
 #endif
+  // The build can require the key (CONFIG_ARMOR_SWITCH_REQUIRE_KEY) and so can the setting switching.require_key (off by default): either one is enough.
+  config.transfer.allowed = electrical::SwitchSet::switching_allowed(kBuildRequiresKey || require_key, command_key);
+  if (!config.transfer.allowed) ESP_LOGW(kTag, "no command key: this node is set to require one, so it does not switch");
   config.transfer.dead_time_ms = CONFIG_ARMOR_SWITCH_DEAD_TIME_MS;
   config.transfer.confirm_timeout_ms = CONFIG_ARMOR_SWITCH_CONFIRM_TIMEOUT_MS;
   config.transfer.arm_window_ms = CONFIG_ARMOR_SWITCH_ARM_WINDOW_MS;

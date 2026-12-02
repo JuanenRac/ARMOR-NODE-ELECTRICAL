@@ -25,7 +25,7 @@ struct Report {
 // Sets the pins to "open" and starts the task that reads the auxiliary contacts and drives the coils. `command_key` is the key of the node for the signed commands (empty: any command
 // of the contract is taken). Listens to armor/electrical/<node>/command and answers on armor/electrical/<node>/result. Call it BEFORE mqtt_link::start() (the subscription is made
 // when the broker connects).
-void start(const std::string& node_id, const std::string& command_key, Publish publish);
+void start(const std::string& node_id, const std::string& command_key, bool require_key, Publish publish);
 
 // The node's work is off (paused or in standby by the server's order): every switch is opened and none closes until `hold` is false again.
 void hold_open(bool hold);
@@ -34,7 +34,7 @@ Report report();
 
 #else
 
-inline void start(const std::string&, const std::string&, Publish) {}
+inline void start(const std::string&, const std::string&, bool, Publish) {}
 inline void hold_open(bool) {}
 inline Report report() { return {}; }
 

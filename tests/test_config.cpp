@@ -168,6 +168,16 @@ static void test_document() {
   CHECK(config::load("{\"system\":{\"auto_restart_hours\":12}}", s, edited, problems) && edited.auto_restart_hours == 12);
   problems.clear();
   CHECK(!config::load("{\"system\":{\"auto_restart_hours\":5}}", s, edited, problems) && has(problems, "system.auto_restart_hours", "invalid"));
+  // the switching image asks for the command key only when switching.require_key says so: off until then, read, written, and kept by a document that does not name it
+  problems.clear();
+  CHECK(!s.switch_require_key && config::to_json(s, true).find("\"switching\":{\"require_key\":false}") != std::string::npos);
+  CHECK(!config::load("{\"switching\":{\"require_key\":\"yes\"}}", s, edited, problems) && has(problems, "switching.require_key", "invalid"));
+  problems.clear();
+  config::Settings keyed;
+  CHECK(config::load("{\"switching\":{\"require_key\":true}}", s, keyed, problems) && keyed.switch_require_key && config::to_json(keyed, true).find("\"switching\":{\"require_key\":true}") != std::string::npos);
+  problems.clear();
+  config::Settings kept;
+  CHECK(config::load("{\"system\":{\"auto_restart_hours\":0}}", keyed, kept, problems) && kept.switch_require_key);
 }
 
 static void test_wifi_board_has_no_ethernet() {
