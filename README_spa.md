@@ -41,7 +41,7 @@
 | Madurez | Funcional |
 | Función | Nodo de campo eléctrico: medidores, entradas y maniobra (familia: Field Nodes, padre: ARMOR-COMMON) |
 | Tecnología | C++17, ESP-IDF 5.5.5, ESP32-S3 |
-| Pruebas | 34 programas de host y 7 de Python (`ctest`) |
+| Pruebas | 34 programas de host y 8 de Python (`ctest`) |
 | Equipos | Medidores PZEM-004T v3 y PZEM-017 (hasta 16), entradas analógicas, relés; maniobra apagada por defecto |
 | Funciona en | Una placa ESP32-S3 (Ethernet o Wi-Fi); pruebas de host en cualquier ordenador |
 | En hardware real | Ninguno todavía: ninguna placa montada ni medidor o contactor conectado; nada conmuta nada |
@@ -181,7 +181,7 @@ La red (230 V CA) y la corriente continua de un banco de baterías pueden matar 
 | `analog_stream.continuous` | off | Leer las entradas analógicas como un flujo que el conversor llena por sí solo (DMA) y tomar el valor eficaz de una entrada alterna sobre ciclos completos de la red hallados por sus pasos por cero; se aplica tras reiniciar |
 | `analog_stream.sample_rate_hz`, `window_ms`, `min_cycles`, `hysteresis_mv`, `min_hz`, `max_hz` | 20000, 400, 5, 30, 40, 70 | La frecuencia de muestreo del flujo (2000-80000), la ventana más larga con que se lee una entrada, los ciclos completos necesarios para medir sobre ciclos (2-50), la oscilación en milivoltios que cuenta como ciclo y las frecuencias que pueden ser la red |
 | `analogs[].cal_gain`, `cal_offset_mv` | 1 (0.5-2), 0 (+-500) | La calibración de una entrada, medida frente a una referencia como un polímetro: corregido = (lectura en mV - desfase) x ganancia; 1 y 0 dejan la lectura como la dio el chip (una entrada alterna solo tiene ganancia) |
-| `ARMOR_SWITCH_REQUIRE_KEY` | off | Opción de compilación de la imagen de conmutación: un nodo sin `command_key` añade entonces el interruptor como no permitido, se rechaza todo cierre y el estado dice `switching_enabled` falso |
+| `ARMOR_SWITCH_REQUIRE_KEY` | on | Opción de compilación de la imagen de conmutación: un nodo sin `command_key` añade entonces el interruptor como no permitido, se rechaza todo cierre y el estado dice `switching_enabled` falso |
 
 ## 🚀 Inicio rápido
 
@@ -204,7 +204,7 @@ cmake -S tests -B build/host && cmake --build build/host && ctest --test-dir bui
 python -I tools/armor_ci_validate.py
 ```
 
-34 programas de prueba de host y 7 comprobaciones en Python se ejecutan con `ctest`, compilados con `-Werror`.
+34 programas de prueba de host y 8 comprobaciones en Python se ejecutan con `ctest`, compilados con `-Werror`.
 
 Comprobaciones Python: los textos del panel en ocho idiomas, las tareas, las rutas de guardado, la sesión Bluetooth bajo su bloqueo y las rutas que llama el panel (y, en algunos nodos, los códigos HTTP o los glifos de las fuentes)
 

@@ -41,7 +41,7 @@
 | Maturità | Funzionale |
 | Ruolo | Nodo di campo elettrico: contatori, ingressi e manovra (famiglia: Field Nodes, padre: ARMOR-COMMON) |
 | Tecnologia | C++17, ESP-IDF 5.5.5, ESP32-S3 |
-| Test | 34 programmi host e 7 verifiche Python (`ctest`) |
+| Test | 34 programmi host e 8 verifiche Python (`ctest`) |
 | Apparecchiature | Contatori PZEM-004T v3 e PZEM-017 (fino a 16), ingressi analogici, relè; manovra spenta di default |
 | Gira su | Una scheda ESP32-S3 (Ethernet o Wi-Fi); test su host su qualsiasi computer |
 | Su hardware reale | Ancora nessuno: nessuna scheda montata né contatore o contattore collegati; nulla commuta niente |
@@ -181,7 +181,7 @@ La rete (230 V CA) e la corrente continua di un banco di batterie possono uccide
 | `analog_stream.continuous` | off | Leggere gli ingressi analogici come flusso che il convertitore riempie da solo (DMA) e prendere il valore efficace di un ingresso alternato su cicli interi della rete trovati dai loro passaggi per lo zero; ha effetto dopo un riavvio |
 | `analog_stream.sample_rate_hz`, `window_ms`, `min_cycles`, `hysteresis_mv`, `min_hz`, `max_hz` | 20000, 400, 5, 30, 40, 70 | La frequenza di campionamento del flusso (2000-80000), la finestra più lunga per cui si legge un ingresso, i cicli interi necessari per misurare sui cicli (2-50), l'escursione in millivolt che conta come ciclo e le frequenze che possono essere la rete |
 | `analogs[].cal_gain`, `cal_offset_mv` | 1 (0.5-2), 0 (+-500) | La calibrazione di un ingresso, misurata rispetto a un riferimento come un multimetro: corretto = (lettura in mV - offset) x guadagno; 1 e 0 lasciano la lettura come l'ha data il chip (un ingresso alternato ha solo il guadagno) |
-| `ARMOR_SWITCH_REQUIRE_KEY` | off | Opzione di compilazione dell'immagine di commutazione: un nodo senza `command_key` aggiunge allora l'interruttore come non consentito, ogni chiusura è rifiutata e lo stato dice `switching_enabled` falso |
+| `ARMOR_SWITCH_REQUIRE_KEY` | on | Opzione di compilazione dell'immagine di commutazione: un nodo senza `command_key` aggiunge allora l'interruttore come non consentito, ogni chiusura è rifiutata e lo stato dice `switching_enabled` falso |
 
 ## 🚀 Avvio rapido
 
@@ -204,7 +204,7 @@ cmake -S tests -B build/host && cmake --build build/host && ctest --test-dir bui
 python -I tools/armor_ci_validate.py
 ```
 
-34 programmi di test su host e 7 verifiche Python girano con `ctest`, compilati con `-Werror`.
+34 programmi di test su host e 8 verifiche Python girano con `ctest`, compilati con `-Werror`.
 
 Verifiche Python: i testi del pannello in otto lingue, i task, i percorsi di salvataggio, la sessione Bluetooth sotto il suo lock e i percorsi chiamati dal pannello (e, in alcuni nodi, i codici HTTP o i glifi dei caratteri)
 

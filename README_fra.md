@@ -41,7 +41,7 @@
 | Maturité | Fonctionnel |
 | Rôle | Nœud de terrain électrique : compteurs, entrées et manœuvre (famille : Field Nodes, parent : ARMOR-COMMON) |
 | Technologie | C++17, ESP-IDF 5.5.5, ESP32-S3 |
-| Tests | 34 programmes hôte et 7 contrôles Python (`ctest`) |
+| Tests | 34 programmes hôte et 8 contrôles Python (`ctest`) |
 | Équipements | Compteurs PZEM-004T v3 et PZEM-017 (jusqu'à 16), entrées analogiques, relais ; manœuvre désactivée par défaut |
 | Fonctionne sur | Une carte ESP32-S3 (Ethernet ou Wi-Fi) ; tests sur hôte sur n'importe quel ordinateur |
 | Sur matériel réel | Aucun pour l'instant : aucune carte montée ni compteur ou contacteur connecté ; rien ne commute quoi que ce soit |
@@ -181,7 +181,7 @@ Le secteur (230 V CA) et le courant continu d'un banc de batteries peuvent tuer 
 | `analog_stream.continuous` | off | Lire les entrées analogiques en flux que le convertisseur remplit seul (DMA) et prendre la valeur efficace d'une entrée alternative sur des cycles entiers du secteur repérés par leurs passages par zéro ; effet après un redémarrage |
 | `analog_stream.sample_rate_hz`, `window_ms`, `min_cycles`, `hysteresis_mv`, `min_hz`, `max_hz` | 20000, 400, 5, 30, 40, 70 | La fréquence d'échantillonnage du flux (2000-80000), la fenêtre la plus longue pendant laquelle une entrée est lue, les cycles entiers requis pour mesurer sur des cycles (2-50), l'excursion en millivolts qui compte comme un cycle et les fréquences qui peuvent être le secteur |
 | `analogs[].cal_gain`, `cal_offset_mv` | 1 (0.5-2), 0 (+-500) | L'étalonnage d'une entrée, mesuré par rapport à une référence comme un multimètre : corrigé = (lecture en mV - décalage) x gain ; 1 et 0 laissent la lecture telle que la puce l'a donnée (une entrée alternative n'a que le gain) |
-| `ARMOR_SWITCH_REQUIRE_KEY` | off | Option de compilation de l'image de commutation : un nœud sans `command_key` ajoute alors l'interrupteur comme non autorisé, toute fermeture est refusée et l'état indique `switching_enabled` faux |
+| `ARMOR_SWITCH_REQUIRE_KEY` | on | Option de compilation de l'image de commutation : un nœud sans `command_key` ajoute alors l'interrupteur comme non autorisé, toute fermeture est refusée et l'état indique `switching_enabled` faux |
 
 ## 🚀 Démarrage rapide
 
@@ -204,7 +204,7 @@ cmake -S tests -B build/host && cmake --build build/host && ctest --test-dir bui
 python -I tools/armor_ci_validate.py
 ```
 
-34 programmes de test sur hôte et 7 contrôles Python tournent sous `ctest`, compilés avec `-Werror`.
+34 programmes de test sur hôte et 8 contrôles Python tournent sous `ctest`, compilés avec `-Werror`.
 
 Contrôles Python : les textes du panneau en huit langues, les tâches, les chemins de sauvegarde, la session Bluetooth sous son verrou et les routes appelées par le panneau (et, dans certains nœuds, les codes HTTP ou les glyphes des polices)
 
