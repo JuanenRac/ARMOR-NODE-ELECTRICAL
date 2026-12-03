@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **The files a release publishes are checked as a node would read them, before and after publishing:** the firmware build shapes its images as a release (the image, its `.sha256` and its signature file) and reads them against the names the firmware builds, and a new workflow reads every published release by its public addresses: each image has its hash and its signature, the hash is that of the image, the image is of this project and version, and the signature verifies against the key the firmware trusts. A release that a node could not install now turns a run red instead of being found on a board. The shared check is `tools/ota_assets_check.py` of ARMOR-COMMON; the signature is signed locally, so a build can only check its shape.
+
 - **The switching image requires a command key by default:** the build option `ARMOR_SWITCH_REQUIRE_KEY` is now on (it was off), so a switching image built without changing it adds the transfer switch as not allowed on a node that has no `command_key`: every close is refused and the state says `switching_enabled` false. Migration: whoever builds the switching image must give the node a `command_key`, or turn the option off in the menu "Switching image" (bench only). Images that are published are not affected (they never carry the switching code). Host test only; nothing has run on a board.
 
 ## [0.6.4] - Safer web server, selectable address and switchable backup networks
