@@ -41,7 +41,7 @@
 | 成熟度 | 可用 |
 | 角色 | 电气现场节点：电表、输入和开关操作（家族：Field Nodes，上级：ARMOR-COMMON） |
 | 技术栈 | C++17, ESP-IDF 5.5.5, ESP32-S3 |
-| 测试 | 34 个主机程序和 7 项 Python 检查（`ctest`） |
+| 测试 | 34 个主机程序和 8 项 Python 检查（`ctest`） |
 | 设备 | PZEM-004T v3 和 PZEM-017 电表（最多 16 台）、模拟输入、继电器；开关操作默认关闭 |
 | 运行位置 | ESP32-S3 电路板（以太网或 Wi-Fi）；主机测试可在任何计算机上运行 |
 | 真实硬件 | 暂无：没有制作板子，也没有连接电表或接触器；不会切换任何设备 |
@@ -181,7 +181,7 @@ ARMOR-NODE-ELECTRICAL 通过电表测量住宅的交流和直流网络，并保�
 | `analog_stream.continuous` | off | 以转换器自行填充的数据流（DMA）读取模拟输入，并按过零点找到的整数个市电周期计算交流输入的有效值；重启后生效 |
 | `analog_stream.sample_rate_hz`, `window_ms`, `min_cycles`, `hysteresis_mv`, `min_hz`, `max_hz` | 20000, 400, 5, 30, 40, 70 | 数据流的采样率（2000–80000）、读取一个输入的最长窗口、按周期测量所需的完整周期数（2–50）、算作一个周期的摆幅（毫伏）以及可能是市电的频率 |
 | `analogs[].cal_gain`, `cal_offset_mv` | 1 (0.5-2), 0 (+-500) | 对照万用表等基准测得的输入校准：校正值 = (读数 mV - 偏移) x 增益；1 和 0 表示保持芯片给出的读数（交流输入只有增益） |
-| `ARMOR_SWITCH_REQUIRE_KEY` | off | 切换镜像的构建选项：没有 `command_key` 的节点会把开关添加为不允许，所有合闸都被拒绝，状态中 `switching_enabled` 为 false |
+| `ARMOR_SWITCH_REQUIRE_KEY` | on | 切换镜像的构建选项：没有 `command_key` 的节点会把开关添加为不允许，所有合闸都被拒绝，状态中 `switching_enabled` 为 false |
 
 ## 🚀 快速开始
 
@@ -204,7 +204,7 @@ cmake -S tests -B build/host && cmake --build build/host && ctest --test-dir bui
 python -I tools/armor_ci_validate.py
 ```
 
-`ctest` 运行 34 个主机测试程序和 7 个 Python 检查；主机程序使用 `-Werror` 构建。
+`ctest` 运行 34 个主机测试程序和 8 个 Python 检查；主机程序使用 `-Werror` 构建。
 
 Python 检查：八种语言的面板文字、任务、保存路径、受锁保护的蓝牙会话以及面板调用的路由（部分节点还包括 HTTP 状态码或字体字形）
 
