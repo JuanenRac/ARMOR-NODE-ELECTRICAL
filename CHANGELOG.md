@@ -4,11 +4,12 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.6.5] - Wi-Fi access point choice, password eye, release file checks, current contract reader and a command key required to switch
+
 - **The Wi-Fi station joins the strongest access point of its network:** it searches every channel instead of taking the first one it hears, for the main network and the backup ones, and the network status keeps more figures to tell causes of a weak signal apart (shared firmware base). The weak-signal watch of the base stays off: this node has no setting that turns it on. Host tests of the rule; not tried on a board.
 - **The generated reader of the messages is the current one from the shared base:** it knows the absent mark of a battery module and the list of absent modules of a stack, so the battery vectors of the shared contract pass again.
 - **Every password, PIN and key field of the web panel has an eye:** the settings, the users page and the other fields that hide what is typed can show it and hide it again, with the label in the eight languages (the sign-in and set-up screens already had it). A new check (`tools/check_password_eye.py`, run by its own workflow) fails when a password field is added without one.
 - **The files a release publishes are checked as a node would read them, before and after publishing:** the firmware build shapes its images as a release (the image, its `.sha256` and its signature file) and reads them against the names the firmware builds, and a new workflow reads every published release by its public addresses: each image has its hash and its signature, the hash is that of the image, the image is of this project and version, and the signature verifies against the key the firmware trusts. A release that a node could not install now turns a run red instead of being found on a board. The shared check is `tools/ota_assets_check.py` of ARMOR-COMMON; the signature is signed locally, so a build can only check its shape.
-
 - **The switching image requires a command key by default:** the build option `ARMOR_SWITCH_REQUIRE_KEY` is now on (it was off), so a switching image built without changing it adds the transfer switch as not allowed on a node that has no `command_key`: every close is refused and the state says `switching_enabled` false. Migration: whoever builds the switching image must give the node a `command_key`, or turn the option off in the menu "Switching image" (bench only). Images that are published are not affected (they never carry the switching code). Host test only; nothing has run on a board.
 
 ## [0.6.4] - Safer web server, selectable address and switchable backup networks
