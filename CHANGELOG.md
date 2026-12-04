@@ -4,6 +4,7 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **Shared firmware base: large objects live in the heap** (the kept settings and the ring of the log), as in the touch panel, so a chip with external RAM keeps them there; a chip without it behaves as before.
 - **The answer over the USB cable (Improv) states the chip of the image:** the device information is taken from the build target of the shared firmware base instead of a fixed `ESP32-S3`. Rules tested on a computer; not tried on a board.
 
 ## [0.6.5] - Wi-Fi access point choice, password eye, release file checks, current contract reader and a command key required to switch
