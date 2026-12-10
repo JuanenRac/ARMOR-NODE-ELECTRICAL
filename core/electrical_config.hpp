@@ -273,11 +273,13 @@ inline Problems validate(const Settings& s) {
 // ---- writing -------------------------------------------------------------------------------------------------------------------
 
 // `secrets`: true writes the passwords (for flash storage); false replaces them with "password_set" flags (for the panel).
-inline std::string to_json(const Settings& s, bool secrets) {
+inline std::string to_json(const Settings& s, bool secrets, bool order_key = true) {
   json::Writer w;
   w.begin_object();
   node_write_head(w, s, secrets);
-  if (secrets) w.field("command_key", s.command_key); else w.field("command_key_set", !s.command_key.empty());
+  // The key that signs the orders is left out of a copy of the settings unless it was asked for with it: a document without the field leaves a node's own as it is.
+  if (!secrets) w.field("command_key_set", !s.command_key.empty());
+  else if (order_key) w.field("command_key", s.command_key);
   w.key("switching").begin_object().field("require_key", s.switch_require_key).end_object();
   w.key("bus").begin_object().field("rx", s.bus.rx).field("tx", s.bus.tx).field("de", s.bus.de).field("baud", s.bus.baud);
   if (s.bus.stop_bits != 1) w.field("stop_bits", s.bus.stop_bits);
