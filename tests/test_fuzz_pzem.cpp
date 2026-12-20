@@ -1,6 +1,6 @@
 // ARMOR-NODE-ELECTRICAL - host tests with a fixed seed: the reader of the PZEM energy meters' replies (Modbus RTU, measurements and settings) must never crash, never accept a damaged
 // reply and never turn a frame no real meter could send into a value, whatever arrives on the serial line.
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 #include <array>
 #include <cstdint>
 #include <cstdio>

@@ -1,6 +1,6 @@
 // ARMOR-NODE-ELECTRICAL - host tests of the edges of the meters at work and of the switches: the lines that are not in use, the names of values that no rule produces, a command whose
 // every field is wrong in turn, a switch that is refused, a token of the wrong size and a source of random bytes that fails. Stand-ins only; no real contactor or meter was used.
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 #include <cstdint>
 #include <cstdio>
 #include <string>

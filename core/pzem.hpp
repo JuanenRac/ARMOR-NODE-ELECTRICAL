@@ -2,7 +2,7 @@
 // and the PZEM-017 (DC, up to 300 V, a shunt). READ ONLY: only the two requests that read are built, the one for the input registers (the measurements) and the one for the holding
 // registers (the meter's own settings, for diagnosis). The requests that write (a new address, the alarm thresholds, the reset of the energy counter) exist in the meters but are
 // not built anywhere in this project.
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 //
 // From the makers' public description of the two meters; NOTHING here has been connected to a meter.
 //

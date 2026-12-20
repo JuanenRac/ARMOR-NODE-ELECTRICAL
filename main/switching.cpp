@@ -1,5 +1,5 @@
 // ARMOR-NODE-ELECTRICAL - the switching image (see switching.hpp). Nothing here has run on a board.
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 //
 // What is decided is in core/switch_set.hpp and core/interlock.hpp (tested on a computer, 135,000 random steps with welded and slow contactors): who may close, in which order,
 // after how long and what a fault does. This file only reads the two auxiliary contacts, puts the two coil levels on their pins and carries the command and its answer to the broker.
