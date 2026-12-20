@@ -2,7 +2,7 @@
 # ARMOR-NODE-ELECTRICAL - every task that keeps the node's job going is watched by the task watchdog: reads main/*.cpp (nothing is compiled) and fails when one of them does not
 # register itself with esp_task_wdt_add(nullptr) or never feeds the watchdog inside its loop. A task that hangs would otherwise leave its readings, its relays or the Zigbee radio dead
 # without anybody seeing it; registered, the node restarts instead.
-# Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+# Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 from __future__ import annotations
 
 import re

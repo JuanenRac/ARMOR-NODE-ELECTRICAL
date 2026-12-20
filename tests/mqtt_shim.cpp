@@ -1,5 +1,5 @@
 // ARMOR-NODE-ELECTRICAL - tests/mqtt_shim.cpp: the real decoding and message code of the node as a program for a computer, for the MQTT shim of ARMOR-SIMULATOR.
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 //
 //   mqtt_shim <node-id>      standard input, one round of the meters per line:  timestamp_ms <TAB> channel:model:address:reply-hex | channel:model:address:reply-hex ...
 //                            standard output, one message per line:              topic <TAB> payload

@@ -1,5 +1,5 @@
 // ARMOR-NODE-ELECTRICAL - the message a node publishes (contract version 0, see docs/ELECTRICAL_MESSAGES.md).
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 //
 //   armor/electrical/<node>/state     one message per node, every few seconds; JSON, no retained flag.
 //   kind "electrical": the state of the node's switches (when it has any) and one entry per measured channel: AC or DC, voltage, current, power (positive when it draws from the network), energy, and for AC the

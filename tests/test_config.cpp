@@ -1,5 +1,5 @@
 // ARMOR-NODE-ELECTRICAL - host tests of the node's settings: the defaults, the serial line and its meters, and the stored document.
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 #include <cstdio>
 #include <string>
 

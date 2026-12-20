@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # ARMOR-NODE-ELECTRICAL - the switching image asks for the command key by default: reads main/Kconfig.projbuild (nothing is compiled) and fails when ARMOR_SWITCH_REQUIRE_KEY
 # is not on by default, or when a defaults file of the image turns it off.
-# Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+# Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 from __future__ import annotations
 
 import re

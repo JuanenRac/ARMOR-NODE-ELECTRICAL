@@ -1,6 +1,6 @@
 // ARMOR-NODE-ELECTRICAL - host tests of the analog inputs read as a stream: the effective value over whole cycles of the mains, the calibration of each input and the frames of the DMA, on an
 // ADC that is simulated (its rate, its resolution, the error of its front end, noise, and the frames it hands over).
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 #include <algorithm>
 #include <cmath>
 #include <cstdint>

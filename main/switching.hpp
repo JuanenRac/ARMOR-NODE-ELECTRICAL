@@ -1,5 +1,5 @@
 // ARMOR-NODE-ELECTRICAL - the switching image: one transfer switch (two contactors, two auxiliary contacts) driven by the rules of core/switch_set.hpp.
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 //
 // This exists only in an image built with CONFIG_ARMOR_SWITCHING (off by default; the images that are published never have it). In every other image the functions below are
 // empty stand-ins: the node says `switching_enabled: false`, subscribes to nothing and drives no pin. Nothing here has run on a board.

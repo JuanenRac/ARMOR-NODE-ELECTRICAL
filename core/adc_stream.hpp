@@ -1,6 +1,6 @@
 // ARMOR-NODE-ELECTRICAL - the analog inputs read as a stream: the ADC fills a buffer by itself (DMA) at a fixed rate, the effective value is taken over WHOLE cycles of the mains found by their zero
 // crossings, and each input has its own calibration (a gain and an offset measured against a reference).
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 //
 // The one-shot read (main/analog_inputs.cpp) takes samples one by one for a fixed window of 100 or 200 ms. That is a whole number of cycles of both 50 and 60 Hz only when the clock is exact and
 // the mains is not drifting, and each read costs the CPU its time. Reading as a stream gives samples at an exact rate; this file finds where the cycles start and end in them and measures over
