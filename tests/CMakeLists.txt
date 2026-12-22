@@ -24,6 +24,8 @@ add_executable(test_cover_edges test_cover_edges.cpp)
 add_executable(emit_samples emit_samples.cpp)
 
 add_executable(test_limits test_limits.cpp)
+# the exact limits and the failures of the relay names and topics, the broker out of reach, the analog channel and the relay bank
+add_executable(test_bounds test_bounds.cpp)
 
 # rules shared with the other nodes (ARMOR-COMMON/firmware_base/tests); the _eth builds are the s3-eth board profile
 add_executable(test_shared test_shared.cpp)
@@ -86,6 +88,7 @@ add_test(NAME shared_node_eth COMMAND test_shared_node_eth)
 add_test(NAME image_board COMMAND test_image_board)
 add_test(NAME image_board_eth COMMAND test_image_board_eth)
 add_test(NAME limits COMMAND test_limits)
+add_test(NAME bounds COMMAND test_bounds)
 
 # the panel's texts: eight languages in every row and a text for every error the firmware can answer with
 find_package(Python3 COMPONENTS Interpreter)

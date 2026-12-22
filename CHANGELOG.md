@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- **Host tests of the exact limits and of the failures around the relays and the analog inputs:** the names and topics a relay accepts (32 characters, the first character, a topic that is nearly right), how long the broker may be out of reach before a relay opens (the exact moment, no wait, the largest wait), the numbers an analog channel is held to (volts, amps, watts and the energy at their edges, a value just under the zero limit) and the relay bank at its last slot, with a partner that is not there or is switched off, and when forced. Tested on a computer; nothing was tried on a board.
+
 ### Changed
 
 - **Host tests for the edges that no test reached:** the keyed hash with a key of exactly one block, one byte more and a longer one (against the published test vectors), the hexadecimal reader with every kind of bad text, the JSON reader with every escape, a cut or lone surrogate, cut numbers, a number past what a double holds (the document is refused), not-a-number and infinity in the whole-number reader, a value that is not an object, and the names of the last meter results and of a network layout out of range. Tests only; nothing in the firmware changes. Not run on a board.
