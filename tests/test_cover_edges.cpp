@@ -1,11 +1,17 @@
 // ARMOR-NODE-ELECTRICAL - host tests of the edges of the meters at work and of the switches: the lines that are not in use, the names of values that no rule produces, a command whose
 // every field is wrong in turn, a switch that is refused, a token of the wrong size and a source of random bytes that fails. Stand-ins only; no real contactor or meter was used.
 // Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
+#include <cmath>
 #include <cstdint>
 #include <cstdio>
+#include <limits>
 #include <string>
+#include <string_view>
 
+#include "../core/hmac_sha256.hpp"
+#include "../core/json.hpp"
 #include "../core/meter_runner.hpp"
+#include "../core/netplan.hpp"
 #include "../core/switch_set.hpp"
 
 static int failures = 0;
@@ -69,6 +75,98 @@ static void test_result_text() {
   CHECK(std::string(manager::result_text(static_cast<pzem::Result>(99))) == "?");
   CHECK(std::string(manager::result_text(pzem::Result::kOk)).empty());
   CHECK(std::string(manager::result_text(pzem::Result::kTooShort)) == "silent" && std::string(manager::result_text(pzem::Result::kCrc)) == "crc");
+  CHECK(std::string(manager::result_text(pzem::Result::kAddress)) == "address" && std::string(manager::result_text(pzem::Result::kException)) == "exception");
+  CHECK(std::string(manager::result_text(pzem::Result::kFunction)) == "function" && std::string(manager::result_text(pzem::Result::kLength)) == "length");
+  CHECK(std::string(manager::result_text(pzem::Result::kRange)) == "range");
+  CHECK(std::string(manager::result_text(static_cast<pzem::Result>(8))) == "?");  // the first value past the last one named
+  CHECK(std::string(armor::netplan::to_text(static_cast<armor::netplan::Layout>(99))) == "wifi-station");
+}
+
+// The keyed hash at the edge of the block size, and the lowercase hexadecimal reader with every kind of bad text.
+static void test_hash_edges() {
+  using armor::hash::from_hex;
+  using armor::hash::hmac_sha256;
+  using armor::hash::sha256;
+  using armor::hash::to_hex;
+  CHECK(to_hex(sha256("")) == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855");
+  CHECK(to_hex(sha256("abc")) == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+  // RFC 4231, case 1: a short key
+  const std::uint8_t short_key[20] = {0x0b, 0x0b, 0x0b, 0x0b, 0x0b, 0x0b, 0x0b, 0x0b, 0x0b, 0x0b, 0x0b, 0x0b, 0x0b, 0x0b, 0x0b, 0x0b, 0x0b, 0x0b, 0x0b, 0x0b};
+  CHECK(to_hex(hmac_sha256(short_key, sizeof short_key, "Hi There")) == "b0344c61d8db38535ca8afceaf0bf12b881dc200c9833da726e9376c2e32cff7");
+  // RFC 4231, cases 6 and 7: a key longer than the block is hashed first
+  const std::string long_key(131, static_cast<char>(0xaa));
+  const std::uint8_t* long_bytes = reinterpret_cast<const std::uint8_t*>(long_key.data());
+  CHECK(to_hex(hmac_sha256(long_bytes, long_key.size(), "Test Using Larger Than Block-Size Key - Hash Key First")) ==
+        "60e431591ee0b67f0d8a26aacbf5b77f8e0bc6213728c5140546040f0ee37f54");
+  CHECK(to_hex(hmac_sha256(long_bytes, long_key.size(),
+                           "This is a test using a larger than block-size key and a larger than block-size data. The key needs to be hashed before being used by the HMAC algorithm.")) ==
+        "9b09ffa71b942fcb27635fbcd5b0e944bfdc63644f0713938a7f51535c3a35e2");
+  // an empty key and an empty message still give a digest
+  CHECK(to_hex(hmac_sha256(nullptr, 0, "")) == "b613679a0814d9ec772f95d778c35fc5ff1697c493715653c6c712144292c5ad");
+  // exactly one block of key is used as it is; one byte more is hashed first and so equals the hashed key used as a key
+  const std::string block_key(64, 'k'), over_key(65, 'k');
+  const std::uint8_t* block_bytes = reinterpret_cast<const std::uint8_t*>(block_key.data());
+  const std::uint8_t* over_bytes = reinterpret_cast<const std::uint8_t*>(over_key.data());
+  const armor::hash::Digest block_hashed = sha256(block_key), over_hashed = sha256(over_key);
+  CHECK(hmac_sha256(over_bytes, over_key.size(), "m") == hmac_sha256(over_hashed.data(), over_hashed.size(), "m"));
+  CHECK(hmac_sha256(block_bytes, block_key.size(), "m") != hmac_sha256(block_hashed.data(), block_hashed.size(), "m"));
+  CHECK(hmac_sha256(block_bytes, block_key.size(), "m") != hmac_sha256(over_bytes, over_key.size(), "m"));
+  // the hexadecimal reader: an odd length, a capital letter, a stray character and a half pair are all refused; an empty text is an empty answer
+  std::string out = "left over";
+  CHECK(from_hex("", out) && out.empty());
+  CHECK(from_hex("00ff7f", out) && out.size() == 3 && static_cast<unsigned char>(out[1]) == 0xff && out[2] == 0x7f);
+  CHECK(!from_hex("abc", out) && !from_hex("A0", out) && !from_hex("0A", out) && !from_hex("0g", out) && !from_hex("g0", out) && !from_hex("0 ", out));
+  CHECK(!from_hex(std::string_view("0\0", 2), out) && !from_hex("0:", out) && !from_hex("0`", out));
+  CHECK(from_hex("09af", out) && out.size() == 2 && static_cast<unsigned char>(out[1]) == 0xaf);
+}
+
+// The JSON reader and writer where the text is cut, wrong or not what the caller asked for.
+static void test_json_edges() {
+  json::Value v;
+  // every short escape and a character of two, three and four bytes
+  CHECK(json::parse("\"a\\\"\\\\\\/\\b\\f\\n\\r\\t\"", v) && v.is_string() && v.text == std::string("a\"\\/\b\f\n\r\t"));
+  CHECK(json::parse("\"\\u00e9\"", v) && v.text == "\xc3\xa9");
+  CHECK(json::parse("\"\\u20ac\"", v) && v.text == "\xe2\x82\xac");
+  CHECK(json::parse("\"\\ud83d\\ude00\"", v) && v.text == "\xf0\x9f\x98\x80");
+  // bad escapes: an unknown letter, a short or non hexadecimal code, a lone half of a surrogate pair, a pair whose second half is not a low surrogate, and a text cut in the middle
+  CHECK(!json::parse("\"\\x\"", v) && !json::parse("\"\\u12\"", v) && !json::parse("\"\\u12zz\"", v));
+  CHECK(!json::parse("\"\\ud83d\"", v) && !json::parse("\"\\ud83dx\"", v) && !json::parse("\"\\ud83d\\u0041\"", v) && !json::parse("\"\\ude00\"", v));
+  CHECK(!json::parse("\"abc", v) && !json::parse("\"abc\\", v) && !json::parse("\"\\ud83d\\", v) && !json::parse("", v) && !json::parse("   ", v));
+  // the writer's quoting: control characters become a code, the delete character and bytes past 127 are kept
+  CHECK(json::quote("") == "\"\"");
+  CHECK(json::quote(std::string("a\x01\x1f", 3)) == "\"a\\u0001\\u001f\"");
+  CHECK(json::quote("\"\\\n\r\t") == "\"\\\"\\\\\\n\\r\\t\"");
+  CHECK(json::quote("\x7f\xc3\xa9") == "\"\x7f\xc3\xa9\"");
+  CHECK(json::quote(std::string("a\0b", 3)) == "\"a\\u0000b\"");
+  // the typed readers: a member of the wrong kind, a value that is not an object, a whole number at each end of its range, one past it, a fraction, not-a-number and infinity
+  CHECK(json::parse("{\"n\":5,\"s\":\"x\",\"b\":true,\"f\":2.5,\"big\":1e300}", v));
+  CHECK(v.integer_or("n", -1, 5, 5) == 5 && v.integer_or("n", -1, 6, 9) == -1 && v.integer_or("n", -1, 1, 4) == -1 && v.integer_or("n", -1, 0, 5) == 5);
+  CHECK(v.integer_or("f", -1, 0, 10) == -1 && v.integer_or("s", -1, 0, 10) == -1 && v.integer_or("b", -1, 0, 10) == -1 && v.integer_or("none", -1, 0, 10) == -1);
+  CHECK(v.integer_or("big", -1, 0, 10) == -1);
+  CHECK(v.number_or("s", 7.0) == 7.0 && v.number_or("b", 7.0) == 7.0 && v.number_or("none", 7.0) == 7.0 && v.number_or("f", 7.0) == 2.5);
+  CHECK(v.bool_or("n", false) == false && v.bool_or("s", true) == true && v.bool_or("b", false) == true && v.bool_or("none", true) == true);
+  CHECK(v.string_or("n", "fb") == "fb" && v.string_or("none", "fb") == "fb" && v.string_or("s", "fb") == "x");
+  json::Value odd;
+  odd.type = json::Type::kObject;
+  odd.names = {"nan", "inf", "ninf"};
+  json::Value nan_value, inf_value, ninf_value;
+  nan_value.type = inf_value.type = ninf_value.type = json::Type::kNumber;
+  nan_value.number = std::nan("");
+  inf_value.number = std::numeric_limits<double>::infinity();
+  ninf_value.number = -std::numeric_limits<double>::infinity();
+  odd.items = {nan_value, inf_value, ninf_value};
+  CHECK(odd.integer_or("nan", -1, -100, 100) == -1 && odd.integer_or("inf", -1, -100, 100) == -1 && odd.integer_or("ninf", -1, -100, 100) == -1);
+  CHECK(odd.integer_or("inf", -1, std::numeric_limits<long long>::min(), std::numeric_limits<long long>::max()) == -1);
+  json::Value list;
+  CHECK(json::parse("[1,2]", list) && list.get("a") == nullptr && list.integer_or("a", 9, 0, 10) == 9 && list.string_or("a", "fb") == "fb" && !list.bool_or("a", false));
+  json::Value scalar;
+  CHECK(json::parse("3", scalar) && scalar.get("a") == nullptr && scalar.number_or("a", 1.5) == 1.5);
+  // numbers cut or badly written, and one past what a double holds (read as infinity, so the reader refuses the document)
+  CHECK(!json::parse("-", v) && !json::parse("1.", v) && !json::parse("1e", v) && !json::parse("1e+", v) && !json::parse("01", v) && !json::parse("1 2", v));
+  CHECK(json::parse("-0", v) && v.is_number() && v.number == 0.0);
+  CHECK(!json::parse("{\"huge\":1e999}", v) && !json::parse("1e999", v) && !json::parse("-1e999", v));
+  // a repeated name is refused whole
+  CHECK(!json::parse("{\"a\":1,\"a\":2}", v));
 }
 
 static void test_names() {
@@ -249,6 +347,8 @@ static void test_handle_edges() {
 int main() {
   test_lines_in_use();
   test_result_text();
+  test_hash_edges();
+  test_json_edges();
   test_names();
   test_ids_and_tokens();
   test_parse_edges();
