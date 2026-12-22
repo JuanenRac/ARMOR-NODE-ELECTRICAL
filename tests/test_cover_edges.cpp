@@ -161,10 +161,10 @@ static void test_json_edges() {
   CHECK(json::parse("[1,2]", list) && list.get("a") == nullptr && list.integer_or("a", 9, 0, 10) == 9 && list.string_or("a", "fb") == "fb" && !list.bool_or("a", false));
   json::Value scalar;
   CHECK(json::parse("3", scalar) && scalar.get("a") == nullptr && scalar.number_or("a", 1.5) == 1.5);
-  // numbers cut or badly written, and one past what a double holds (read as infinity, so no whole number comes out of it)
+  // numbers cut or badly written, and one past what a double holds (read as infinity, so the reader refuses the document)
   CHECK(!json::parse("-", v) && !json::parse("1.", v) && !json::parse("1e", v) && !json::parse("1e+", v) && !json::parse("01", v) && !json::parse("1 2", v));
   CHECK(json::parse("-0", v) && v.is_number() && v.number == 0.0);
-  CHECK(json::parse("{\"huge\":1e999}", v) && !std::isfinite(v.number_or("huge", 0.0)) && v.integer_or("huge", -1, 0, 10) == -1);
+  CHECK(!json::parse("{\"huge\":1e999}", v) && !json::parse("1e999", v) && !json::parse("-1e999", v));
   // a repeated name is refused whole
   CHECK(!json::parse("{\"a\":1,\"a\":2}", v));
 }
