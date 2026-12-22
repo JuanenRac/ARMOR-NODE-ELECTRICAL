@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- **Host tests of the exact limits and of the failures around the relays and the analog inputs:** the names and topics a relay accepts (32 characters, the first character, a topic that is nearly right), how long the broker may be out of reach before a relay opens (the exact moment, no wait, the largest wait), the numbers an analog channel is held to (volts, amps, watts and the energy at their edges, a value just under the zero limit) and the relay bank at its last slot, with a partner that is not there or is switched off, and when forced. Tested on a computer; nothing was tried on a board.
+
 ### Changed
 
 - The name and e-mail of the author are now in the file headers and at the start of the README.
