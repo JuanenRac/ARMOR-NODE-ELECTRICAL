@@ -6,6 +6,7 @@ All notable changes to this project are documented here.
 
 ### Changed
 
+- Docs: the firmware page says that the firmware boots on a real board and no longer carries an old test count.
 - **What has been proven on real hardware:** the manifest says bench evidence: the node boots on a real board; no meter or contactor has been connected.
 
 ### Changed
