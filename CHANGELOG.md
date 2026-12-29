@@ -12,6 +12,7 @@ All notable changes to this project are documented here.
 
 ### Changed
 
+- The setup code and the PIN shown as an example in `docs/SETUP_CODE.md` are made-up values.
 - **Sample data:** the tests and examples use invented names and addresses.
 - **New screenshots:** the pictures of the README and of the guides were taken again from the current version, on made-up sample data.
 - Docs: the firmware page says that the firmware boots on a real board and no longer carries an old test count.
