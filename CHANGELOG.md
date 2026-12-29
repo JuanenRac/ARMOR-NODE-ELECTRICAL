@@ -6,6 +6,7 @@ All notable changes to this project are documented here.
 
 ### Changed
 
+- **Sample data:** the tests and examples use invented names and addresses.
 - **New screenshots:** the pictures of the README and of the guides were taken again from the current version, on made-up sample data.
 - Docs: the firmware page says that the firmware boots on a real board and no longer carries an old test count.
 - **What has been proven on real hardware:** the manifest says bench evidence: the node boots on a real board; no meter or contactor has been connected.
