@@ -4,6 +4,11 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+
+- Erasing the key of the orders, switching off the board checks of a firmware, offering the panel with less HTTPS and changing the networks that may use it now need HTTPS and the password again, like the other protections.
+
 ### Changed
 
 - **Sample data:** the tests and examples use invented names and addresses.
@@ -14,6 +19,7 @@ All notable changes to this project are documented here.
 ### Changed
 
 - **The pictures of the web panel are taken again:** they showed an earlier version of the panel; they are the real panel over made-up data.
+
 
 ## [0.6.9] - Edge tests of the keyed hash, the JSON reader and the meter result, and the author header on the code files
 
