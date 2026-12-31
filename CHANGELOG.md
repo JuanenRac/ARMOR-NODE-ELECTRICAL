@@ -4,10 +4,11 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.7.0] - Protected broker and security changes
+
 ### Fixed
 
 - Changing the address or the port of the MQTT broker (or adding a backup broker) now needs HTTPS and the password again, so that a stolen session cannot hand the node to another broker; setting the first broker of a new node does not.
-
 - Erasing the key of the orders, switching off the board checks of a firmware, offering the panel with less HTTPS and changing the networks that may use it now need HTTPS and the password again, like the other protections.
 
 ### Changed
@@ -17,11 +18,7 @@ All notable changes to this project are documented here.
 - **New screenshots:** the pictures of the README and of the guides were taken again from the current version, on made-up sample data.
 - Docs: the firmware page says that the firmware boots on a real board and no longer carries an old test count.
 - **What has been proven on real hardware:** the manifest says bench evidence: the node boots on a real board; no meter or contactor has been connected.
-
-### Changed
-
 - **The pictures of the web panel are taken again:** they showed an earlier version of the panel; they are the real panel over made-up data.
-
 
 ## [0.6.9] - Edge tests of the keyed hash, the JSON reader and the meter result, and the author header on the code files
 
