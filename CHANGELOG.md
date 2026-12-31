@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Changed
+
+
+
 ## [0.7.0] - Protected broker and security changes
 
 ### Fixed
