@@ -99,6 +99,7 @@ void analog_task(void*) {
       const std::uint64_t elapsed = last_ms[i] == 0 ? 0 : at - last_ms[i];
       last_ms[i] = at;
       electrical::AnalogChannel made;
+      const char* fault = millivolts.empty() ? "" : analog::input_fault(input, analog::mean(millivolts), analog::rms_about_mean(millivolts));
       if (analog::make_channel(input, millivolts, elapsed, energy[i], made)) {
         std::lock_guard<std::mutex> guard(g_lock);
         g_channels[i] = made;
@@ -112,7 +113,7 @@ void analog_task(void*) {
       } else {
         std::lock_guard<std::mutex> guard(g_lock);
         g_status[i].state = "error";
-        g_status[i].error = "adc";
+        g_status[i].error = fault[0] != 0 ? fault : "adc";
         g_have[i] = false;
       }
       esp_task_wdt_reset();

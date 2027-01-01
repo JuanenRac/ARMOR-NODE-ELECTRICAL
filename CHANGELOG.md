@@ -4,6 +4,20 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- `remote.require_sig` (off by default): the relays then take only orders of the broker signed with the node's command key. The server does not sign relay orders yet.
+
+### Fixed
+
+- After one relay of an interlocked pair opens, the other one now waits a dead time before it may close (`interlock_dead_ms`, 500 ms by default; it does not replace a mechanical interlock).
+- The panel updates the state and the button of each relay, and the counters of the second serial line, without being reloaded.
+- The task that watches the contactors no longer waits for the random generator while an analog input is being read.
+- In the switching image no relay, input, radio or meter can take a pin of the contactors; one stored on such a pin is turned off at start.
+- An analog input at the top of the converter's range, or with no signal where a bias must show, is reported as an error instead of a reading.
+- On a narrow screen the panel shows the account, the language and the sign-out button again.
+- The help of the button that downloads the settings now says that the passwords of the networks are in the file.
+
 ### Changed
 
 

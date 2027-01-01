@@ -19,6 +19,8 @@ extern "C" {
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 }
+#include <cstring>
+
 #include "core/switch_set.hpp"
 #include "entropy.hpp"
 #include "mqtt_link.hpp"
@@ -47,6 +49,10 @@ std::unique_ptr<electrical::SwitchSet> g_set;
 std::string g_node_id;
 Publish g_publish;
 bool g_hold = false;
+// Random bytes for the token of the next arming, drawn before g_lock is taken: the generator waits for the converter, which an analog window holds for a while, and the task that watches the
+// contacts must not wait with it.
+std::uint8_t g_fresh[8];
+bool g_fresh_ready = false;
 
 std::uint64_t now_ms() { return static_cast<std::uint64_t>(esp_timer_get_time()) / 1000ULL; }
 
@@ -94,9 +100,13 @@ void switching_task(void*) {
 
 void on_command(const std::string&, const std::string& payload) {
   std::string answer;
+  std::uint8_t drawn[sizeof g_fresh];
+  armor::random_bytes(drawn, sizeof drawn);
   {
     std::lock_guard<std::mutex> guard(g_lock);
     if (!g_set) return;
+    std::memcpy(g_fresh, drawn, sizeof g_fresh);
+    g_fresh_ready = true;
     const std::int64_t wall = mqtt_link::clock_is_set() ? static_cast<std::int64_t>(mqtt_link::wall_clock_ms()) : 0;
     answer = g_set->handle(payload, now_ms(), wall);
   }
@@ -109,7 +119,9 @@ void start(const std::string& node_id, const std::string& command_key, bool requ
   g_node_id = node_id;
   g_publish = std::move(publish);
   auto set = std::make_unique<electrical::SwitchSet>(node_id, [](std::uint8_t* out, std::size_t length) {
-    armor::random_bytes(out, length);
+    if (!g_fresh_ready || length > sizeof g_fresh) return false;   // only from on_command, which holds g_lock
+    std::memcpy(out, g_fresh, length);
+    g_fresh_ready = false;
     return true;
   });
   electrical::SwitchConfig config;

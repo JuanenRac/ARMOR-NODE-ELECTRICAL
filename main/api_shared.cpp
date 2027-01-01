@@ -220,7 +220,8 @@ std::string meters_json() {
   for (int gpio = board::kFirstGpio; gpio <= board::kLastGpio; ++gpio) {
     const board::PinInfo info = board::pin_info(gpio);
     if (info.reason == board::Reserved::kNoSuchPin) continue;
-    const char* use = info.use == board::PinUse::kFree ? "free" : info.use == board::PinUse::kCaution ? "caution" : "reserved";
+    const bool coils = std::find(config::switching_pins().begin(), config::switching_pins().end(), gpio) != config::switching_pins().end();
+    const char* use = coils ? "reserved" : info.use == board::PinUse::kFree ? "free" : info.use == board::PinUse::kCaution ? "caution" : "reserved";
     const char* reason = info.reason == board::Reserved::kFlash ? "flash" : info.reason == board::Reserved::kPsram ? "psram" : info.reason == board::Reserved::kUsb ? "usb" : info.reason == board::Reserved::kEthernet ? "ethernet" : info.reason == board::Reserved::kCamera ? "camera" : "";
     w.begin_object().field("gpio", gpio).field("use", use).field("reason", reason).field("note", info.note).field("on_header", info.on_header).end_object();
   }
