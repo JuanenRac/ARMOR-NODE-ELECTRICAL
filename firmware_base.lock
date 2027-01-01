@@ -1,5 +1,5 @@
 {
-  "base": "abbf6c64e70a1a77",
+  "base": "d1c474582dabbd01",
   "files": {
     "core/admin_sources.hpp": "0630ed57b310b116",
     "core/armor_wire.hpp": "cf6ad568a2415dc4",
@@ -120,7 +120,7 @@
     "tests/test_shared.cpp": "571233fb28671926",
     "tests/test_shared_more.cpp": "367db135905e3dca",
     "tests/test_shared_node.cpp": "a0957545ba00c73f",
-    "tests/test_store_check.cpp": "fcf64eb1b02c5957",
+    "tests/test_store_check.cpp": "22b8ee798a0dc523",
     "tests/test_update_confirm.cpp": "0a197efef2e990d4",
     "tests/test_wire.cpp": "96daaafdd625ea20",
     "tests/test_wire_full.cpp": "21180be630006715",
