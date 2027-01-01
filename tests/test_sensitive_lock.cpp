@@ -91,12 +91,39 @@ static void test_moving_the_broker_needs_the_lock() {
   CHECK(!loosens(R"({"mqtt":{"uri":"mqtt://10.0.0.9:1883"}})", on));                 // the first broker of a new node
 }
 
+// values of the wrong shape change nothing, and the edges of the password header
+static void test_odd_shapes_change_nothing() {
+  std::string out;
+  for (const char* good : {"%2F%3a%3F%4a%4A%7e", " !~"}) CHECK(sensitive::decode_password(good, out));
+  for (const char* bad : {"%g0", "%0g", "%G0", "%:0", "%@0", "%`0", "%0", "a\x7F", "a\x1F"}) CHECK(!sensitive::decode_password(bad, out));
+  sensitive::Protections on{true, true, true, true};
+  on.ota_check_board = true;
+  on.ota_require_board_mark = true;
+  on.web_mode = "both";
+  on.admin_sources = "lan";
+  on.brokers = {"mqtts://a:8883", "mqtts://b:8883"};
+  CHECK(!loosens(R"({"security":1,"battery":[],"server":"x","web":1,"mqtt":1})", on));
+  CHECK(!loosens(R"({"security":{"sensitive_lock":"no","ota_check_board":0,"command_key_clear":1},"battery":{"command_key_clear":false}})", on));
+  CHECK(!loosens(R"({"web":{"mode":1,"admin_sources":2}})", on));
+  CHECK(!loosens(R"({"web":{"mode":"https","admin_sources":"lan"}})", on));
+  CHECK(loosens(R"({"web":{"mode":"http"}})", on));
+  CHECK(!loosens(R"({"mqtt":{"uri":1,"backup":1}})", on));
+  CHECK(!loosens(R"({"mqtt":{"uri":"mqtts://a:8883","backup":[1,{},{"uri":2},{"uri":""},{"uri":"mqtts://b:8883"}]}})", on));
+  CHECK(loosens(R"({"mqtt":{"backup":[{"uri":"mqtts://c:8883"}]}})", on));
+  CHECK(!loosens(R"({"mqtt":{}})", on));
+  on.web_mode.clear();
+  CHECK(!loosens(R"({"web":{"mode":"http"}})", on));
+  on.brokers = {""};
+  CHECK(!loosens(R"({"mqtt":{"uri":"mqtts://c:8883"}})", on));
+}
+
 int main() {
   test_the_lock();
   test_the_header();
   test_switching_a_protection_off_needs_the_lock();
   test_every_other_way_of_loosening_needs_the_lock();
   test_moving_the_broker_needs_the_lock();
+  test_odd_shapes_change_nothing();
   if (g_failures != 0) { std::printf("%d failure(s)\n", g_failures); return 1; }
   std::printf("sensitive lock: all passed\n");
   return 0;
