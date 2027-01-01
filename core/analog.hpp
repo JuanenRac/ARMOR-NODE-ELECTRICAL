@@ -92,9 +92,21 @@ inline void fill_channel(const config::AnalogSetting& input, double value, std::
   }
 }
 
-// One input's channel. A set of samples that is empty is no reading: the channel is not produced.
+// The top of what the converter can tell apart (its 12 dB range on this chip): a reading there is cut off, not measured.
+inline constexpr double kFullScaleMv = 3050.0;
+
+// Why a window of the converter is not a measure: "saturated" (the signal reaches the top of the range) or "no_signal" (nothing at all on a pin that must show a bias: an alternating signal,
+// or a sensor with offset_v). A plain direct voltage of 0 is a real reading. "" when the window can be used.
+inline const char* input_fault(const config::AnalogSetting& input, double mean_mv, double rms_mv) {
+  const double peak = mean_mv + (input.mode == "ac" ? rms_mv * 1.41421356 : 0.0);
+  if (peak >= kFullScaleMv) return "saturated";
+  if ((input.mode == "ac" || input.offset_v > 0.0) && mean_mv <= 10.0 && rms_mv <= 5.0) return "no_signal";
+  return "";
+}
+
+// One input's channel. A set of samples that is empty or at fault is no reading: the channel is not produced.
 inline bool make_channel(const config::AnalogSetting& input, const std::vector<double>& millivolts, std::uint64_t elapsed_ms, Energy& energy, electrical::AnalogChannel& out) {
-  if (millivolts.empty()) return false;
+  if (millivolts.empty() || input_fault(input, mean(millivolts), rms_about_mean(millivolts))[0] != 0) return false;
   fill_channel(input, quantity_of(input, millivolts), elapsed_ms, energy, out);
   return true;
 }
@@ -102,7 +114,7 @@ inline bool make_channel(const config::AnalogSetting& input, const std::vector<d
 // The same from a window read as a stream (core/adc_stream.hpp): the average and the effective value come from the Measurement, over whole cycles when it found them. The samples are the
 // chip's, not yet calibrated: the input's calibration is applied in quantity_from.
 inline bool make_channel_measured(const config::AnalogSetting& input, const adcstream::Measurement& measured, std::uint64_t elapsed_ms, Energy& energy, electrical::AnalogChannel& out) {
-  if (!measured.valid) return false;
+  if (!measured.valid || input_fault(input, measured.mean_mv, measured.rms_mv)[0] != 0) return false;
   fill_channel(input, quantity_from(input, measured.mean_mv, measured.rms_mv), elapsed_ms, energy, out);
   return true;
 }

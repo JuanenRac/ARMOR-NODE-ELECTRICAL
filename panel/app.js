@@ -679,10 +679,14 @@ function relayCard(index) {
       el("div", { class: "row" }, field("relayName", base + "name", { max: 32, hint: t("relayNameHint") }), field("relayLabel", base + "label", { max: 40 })),
       el("div", { class: "row" }, field("relayPin", base + "pin", { type: "select", number: true, options: pinOptions(cfg.pin, true, base + "pin") }), field("relayActiveLow", base + "active_low", { type: "checkbox" })),
       field("relayInterlock", base + "interlock", { type: "select", hint: t("relayInterlockHint"), options: [["", t("relayInterlockNone")]].concat(S.cfg.relays.map((other, at) => [other, at]).filter(([other, at]) => other.enabled && other.name && at !== index).map(([other]) => [other.name, other.label || other.name])) }),
-      running.enabled ? el("div", { class: "actions" },
-        el("span", { class: "pill " + (running.on ? "warn" : "ok"), id: "relay-pill-" + index }, running.on ? t("relayClosed") : t("relayOpen")),
-        isAdmin() ? el("button", { class: "b" + (running.on ? "" : " danger"), onclick: () => relayAction(index, !running.on) }, running.on ? t("relayOpenBtn") : t("relayCloseBtn")) : null)
-        : el("p", { class: "hint" }, t("relayNotRunning"))] : null);
+      running.enabled ? relayActions(index, running) : el("p", { class: "hint" }, t("relayNotRunning"))] : null);
+}
+
+// The state of a relay and its button, on their own so that the live refresh can replace them: a stale button would send the wrong order.
+function relayActions(index, running) {
+  return el("div", { class: "actions", id: "relay-actions-" + index },
+    el("span", { class: "pill " + (running.on ? "warn" : "ok"), id: "relay-pill-" + index }, running.on ? t("relayClosed") : t("relayOpen")),
+    isAdmin() ? el("button", { class: "b" + (running.on ? "" : " danger"), onclick: () => relayAction(index, !running.on) }, running.on ? t("relayOpenBtn") : t("relayCloseBtn")) : null);
 }
 
 const analogLiveText = (index, st) => t("analogLive", (st.millivolts || 0).toFixed(0), (st.value || 0).toFixed(3), S.cfg.analogs[index].quantity === "current" ? "A" : "V");
@@ -728,7 +732,8 @@ function remoteCard() {
     field("remoteHttp", "remote.http", { type: "checkbox", rerender: true }),
     S.cfg.remote.http ? [el("p", { class: "hint" }, t("remoteHttpHint")), tokenField()] : null,
     field("remoteRelays", "remote.relays", { type: "checkbox", rerender: true }),
-    S.cfg.remote.relays ? [field("remoteTimeout", "remote.link_timeout_s", { type: "number", min: 0, max: 86400, hint: t("remoteTimeoutHint") }), el("p", { class: "hint" }, t("remoteStudio", node))] : null);
+    S.cfg.remote.relays ? [field("remoteTimeout", "remote.link_timeout_s", { type: "number", min: 0, max: 86400, hint: t("remoteTimeoutHint") }), field("remoteRequireSig", "remote.require_sig", { type: "checkbox" }), el("p", { class: "hint" }, t("remoteRequireSigHint")), el("p", { class: "hint" }, t("remoteStudio", node))] : null,
+    field("interlockDead", "interlock_dead_ms", { type: "number", min: 0, max: 60000, hint: t("interlockDeadHint") }));
 }
 
 // How the analog inputs are read: one sample at a time (the default) or as a stream the converter fills by itself, measured over whole cycles of the mains.
@@ -1058,8 +1063,14 @@ function patchLive() {
       if (apill) apill.replaceChildren(psPill(a.state));
     });
   }
+  (S.cfg.relays || []).forEach((relay, i) => {
+    const actions = document.getElementById("relay-actions-" + i), running = relayStatus(i);
+    if (actions && running.enabled) actions.replaceWith(relayActions(i, running));
+  });
   const bus = document.getElementById("bus-live");
   if (bus && S.bus) bus.textContent = t("busCounters", S.bus.bytes_tx, S.bus.bytes_rx, S.bus.messages);
+  const bus2 = document.getElementById("bus2-live");
+  if (bus2 && S.bus2) bus2.textContent = t("busCounters", S.bus2.bytes_tx, S.bus2.bytes_rx, S.bus2.messages);
 }
 
 function updatePills() {
@@ -1073,6 +1084,10 @@ function updatePills() {
     el("span", { class: "pill" }, "v" + s.version)].filter(Boolean));
 }
 
+// The width at which the style sheet turns the side column into a strip on top. Crossing it draws the page again.
+const NARROW = window.matchMedia ? window.matchMedia("(max-width: 800px)") : { matches: false };
+if (NARROW.addEventListener) NARROW.addEventListener("change", () => { if (S.session && S.session.authenticated) render(); });
+
 function shell(content) {
   const groups = [...new Set(PAGES.map(p => p.group))];
   const nav = el("nav", { class: "nav" }, groups.map(g => [el("div", { class: "nav-title" }, t(g)),
@@ -1080,12 +1095,15 @@ function shell(content) {
   const langSelect = el("select", { "aria-label": t("language"), onchange: e => { lang = Number(e.target.value); try { localStorage.setItem("armor_lang", LANGS[lang][0]); } catch (error) { /* ignore */ } document.documentElement.lang = LANGS[lang][0]; persistLanguage(); render(); } },
     LANGS.map((l, i) => el("option", { value: String(i), selected: i === lang }, l[1])));
   const page = PAGES.find(p => p.id === S.page);
+  // Who is signed in, the language and the way out. The side column hides its foot on a narrow screen, so there they go in the header.
+  const account = [el("div", {}, el("span", { class: "dot " + (S.status && S.status.network.has_ip ? "ok" : "bad") }), S.session.user + " · " + (S.session.role === "admin" ? t("roleAdmin") : t("roleViewer"))),
+    langSelect, el("button", { class: "b", tip: "signOut", onclick: async () => { await api("POST", "logout", {}); S.session.authenticated = false; start(); } }, t("signOut"))];
+  const narrow = NARROW.matches;
   barNode = el("div", { class: "bar", hidden: true });
   const view = el("div", { class: "shell" },
     el("aside", { class: "side" }, el("div", { class: "brand" }, el("div", { class: "brand-mark" }, "A"), el("div", {}, el("strong", {}, "A.R.M.O.R."), el("small", {}, S.session.node_id))), nav,
-      el("div", { class: "side-foot" }, el("div", {}, el("span", { class: "dot " + (S.status && S.status.network.has_ip ? "ok" : "bad") }), S.session.user + " · " + (S.session.role === "admin" ? t("roleAdmin") : t("roleViewer"))),
-        langSelect, el("button", { class: "b", tip: "signOut", onclick: async () => { await api("POST", "logout", {}); S.session.authenticated = false; start(); } }, t("signOut")))),
-    el("main", {}, el("header", { class: "top" }, el("div", {}, el("p", { class: "eyebrow" }, t(page.group)), el("h1", {}, t(page.label))), el("div", { class: "pills", id: "pills" })), content),
+      narrow ? null : el("div", { class: "side-foot" }, account)),
+    el("main", {}, el("header", { class: "top" }, el("div", {}, el("p", { class: "eyebrow" }, t(page.group)), el("h1", {}, t(page.label))), el("div", { class: "pills", id: "pills" }), narrow ? el("div", { class: "actions account" }, account) : null), content),
     barNode);
   return view;
 }

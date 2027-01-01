@@ -186,6 +186,26 @@ inline void read_settings(const json::Value& document, Settings& s, Problems& pr
 
 // ---- checking ------------------------------------------------------------------------------------------------------------------
 
+// The pins the contactors of the switching image are wired to (empty in every other image): set once at boot, and no other use may take them.
+inline std::vector<int>& switching_pins() {
+  static std::vector<int> pins;
+  return pins;
+}
+
+// Turns off, in the settings the node is about to run with, whatever was stored on a pin of the contactors (a coil and a relay or an input on one pin would move each other). The number of things turned off.
+inline int give_up_switching_pins(Settings& s) {
+  const auto taken = [](int pin) { return pin >= 0 && std::find(switching_pins().begin(), switching_pins().end(), pin) != switching_pins().end(); };
+  int off = 0;
+  for (auto& relay : s.relays) if (relay.enabled && taken(relay.pin)) { relay.enabled = false; ++off; }
+  for (auto& input : s.analogs) if (input.enabled && taken(input.pin)) { input.enabled = false; ++off; }
+  if (s.zigbee.enabled && (taken(s.zigbee.rx) || taken(s.zigbee.tx) || taken(s.zigbee.reset) || taken(s.zigbee.bootloader))) { s.zigbee.enabled = false; ++off; }
+  for (auto& meter : s.meters) {
+    const BusSetting& line = meter.line == 2 ? s.bus2 : s.bus;
+    if (meter.enabled && (taken(line.rx) || taken(line.tx) || taken(line.de))) { meter.enabled = false; ++off; }
+  }
+  return off;
+}
+
 inline Problems validate(const Settings& s) {
   using detail::bad;
   Problems problems;
@@ -197,6 +217,7 @@ inline Problems validate(const Settings& s) {
     if (!board::assignable(gpio)) { bad(problems, path, "reserved"); return; }
     if (!claims.claim(gpio, who)) bad(problems, path, "conflict");
   };
+  for (const int pin : switching_pins()) claims.claim(pin, "switching");
   std::vector<std::string> channels;
   std::array<std::vector<int>, 2> addresses;   // an address only has to be its own on its line
   std::array<bool, 2> in_use{false, false};
@@ -264,6 +285,7 @@ inline Problems validate(const Settings& s) {
   }
   if (const char* member = adcstream::check(s.analog_stream); member[0] != 0) bad(problems, std::string("analog_stream.") + member, "range");
   if (!s.command_key.empty() && !command_sig::key_is_valid(s.command_key)) bad(problems, "command_key", "invalid");
+  if (s.remote.require_sig && s.command_key.empty()) bad(problems, "command_key", "required");   // signed orders nobody can check would all be refused
   std::size_t meter_count = 0;
   for (const MeterSetting& meter : s.meters) if (meter.enabled) ++meter_count;
   if (meter_count + analog_count > kMaxChannels) bad(problems, "analogs", "too_many");

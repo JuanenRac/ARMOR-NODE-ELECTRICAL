@@ -235,6 +235,31 @@ static void test_analog_values() {
   CHECK(analog::quantity_of(clamp, {}) == 0.0);
 }
 
+static void test_analog_faults_and_coil_pins() {
+  analog::Energy energy;
+  electrical::AnalogChannel channel;
+  // a pin at the top of the converter's range is cut off, not measured
+  config::AnalogSetting v = input("voltage", "dc", 11.0);
+  CHECK(!analog::make_channel(v, std::vector<double>(8, 3100.0), 1000, energy, channel));
+  CHECK(std::string(analog::input_fault(v, 3100.0, 0.0)) == "saturated");
+  CHECK(analog::make_channel(v, std::vector<double>(8, 0.0), 1000, energy, channel) && channel.voltage_v == 0.0);   // a plain 0 V is a reading
+  // nothing at all on a pin that must show a bias is a broken wire
+  config::AnalogSetting hall = input("current", "dc", 10.0); hall.offset_v = 2.5;
+  CHECK(!analog::make_channel(hall, std::vector<double>(8, 0.0), 1000, energy, channel));
+  config::AnalogSetting clamp = input("current", "ac", 30.0);
+  CHECK(std::string(analog::input_fault(clamp, 0.0, 0.0)) == "no_signal");
+  CHECK(std::string(analog::input_fault(clamp, 2000.0, 900.0)) == "saturated");   // the peaks are cut off
+  CHECK(std::string(analog::input_fault(clamp, 1650.0, 700.0)).empty());
+  // the switching image owns the pins of its contactors
+  config::Settings s = valid_settings();
+  s.analogs[0] = input("voltage", "dc", 11.0); s.analogs[0].channel = "battery"; s.analogs[0].pin = 4;
+  CHECK(config::validate(s).empty());
+  config::switching_pins() = {4, 5, 6, 7};
+  CHECK(has(config::validate(s), "analogs.0.pin", "conflict"));
+  CHECK(config::give_up_switching_pins(s) == 1 && !s.analogs[0].enabled && config::validate(s).empty());
+  config::switching_pins().clear();
+}
+
 static void test_analog_channels() {
   analog::Energy energy;
   electrical::AnalogChannel channel;
@@ -462,6 +487,14 @@ static void test_remote() {
   problems.clear();
   config::Settings old;
   CHECK(config::load("{\"v\":1,\"node\":{\"id\":\"electrical-a1b2c3\",\"name\":\"x\"},\"sta\":{\"enabled\":true,\"ssid\":\"casa\",\"password\":\"una-clave-larga\"}}", config::default_settings("a1b2c3"), old, problems) && !old.remote.relays);
+  // signed relay orders need a key to be checked with, and both new settings are kept
+  config::Settings signed_only = t;
+  signed_only.remote.require_sig = true; signed_only.command_key.clear(); signed_only.interlock_dead_ms = 750;
+  CHECK(has(config::validate(signed_only), "command_key", "required"));
+  signed_only.command_key = std::string(64, 'a');
+  CHECK(config::validate(signed_only).empty());
+  problems.clear();
+  CHECK(config::load(config::to_json(signed_only, true), config::default_settings("a1b2c3"), back, problems) && back.remote.require_sig && back.interlock_dead_ms == 750);
 }
 
 int main() {
@@ -472,6 +505,7 @@ int main() {
   test_analog_settings();
   test_analog_values();
   test_analog_channels();
+  test_analog_faults_and_coil_pins();
   test_message();
   test_bridge();
   test_document();

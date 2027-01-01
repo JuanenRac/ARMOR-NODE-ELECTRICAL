@@ -135,7 +135,11 @@ extern "C" void app_main() {
   armor::memory::start_monitor();           // the log says the state of the memory every minute
   armor::store::init();
   ESP_ERROR_CHECK(esp_event_loop_create_default());
-  const armor::config::Settings settings = armor::store::settings();
+  armor::config::Settings settings = armor::store::settings();
+#if CONFIG_ARMOR_SWITCHING
+  armor::config::switching_pins() = {CONFIG_ARMOR_SWITCH_COIL_A_GPIO, CONFIG_ARMOR_SWITCH_COIL_B_GPIO, CONFIG_ARMOR_SWITCH_AUX_A_GPIO, CONFIG_ARMOR_SWITCH_AUX_B_GPIO};
+  if (const int off = armor::config::give_up_switching_pins(settings); off > 0) ESP_LOGE(kTag, "%d stored use(s) of a contactor pin turned off: the switching image owns those pins", off);
+#endif
   const bool setup = armor::store::users_empty();
   armor::image_board::keep();   // the mark of the board this image was built for (what an upload of a firmware is checked against) stays in the image
   ESP_LOGI(kTag, "A.R.M.O.R. electrical node %s, firmware %s, MAC tail %s%s", settings.node_id.c_str(), esp_app_get_description()->version, armor::store::mac_tail().c_str(), setup ? ", NOT SET UP YET" : "");
@@ -165,7 +169,7 @@ extern "C" void app_main() {
   }
   // The meters run first: on the bench their statistics are the first thing to look at, with or without a network. A node in setup reads nothing yet.
   if (!setup) {
-    armor::relay_outputs::start(settings, settings.node_id);   // every relay starts open
+    armor::relay_outputs::start(settings, settings.node_id, settings.command_key);   // every relay starts open
     armor::analoginputs::start(settings);
     // The switching image only (CONFIG_ARMOR_SWITCHING, off by default; empty in every other image): it listens to the commands of the server from the broker's first connection.
     if (settings.mqtt.enabled) armor::switching::start(settings.node_id, settings.command_key, settings.switch_require_key, [](const std::string& topic, const std::string& payload) { armor::mqtt_link::publish(topic, payload); });
