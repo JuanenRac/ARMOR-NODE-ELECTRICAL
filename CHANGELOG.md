@@ -10,6 +10,11 @@ All notable changes to this project are documented here.
 
 ### Fixed
 
+- A settings answer too long for Bluetooth is now answered with `too_long` instead of nothing.
+- A restart ordered while it has to wait is looked at again before it happens, and is reported as rejected when it is no longer wanted.
+- The footer of the panel stays on narrow screens.
+- New HTTPS connections are closed while memory is low, as the other listeners already did.
+- A new image is confirmed only after the panel answers and the node has an address, by the rule the host tests check.
 - After one relay of an interlocked pair opens, the other one now waits a dead time before it may close (`interlock_dead_ms`, 500 ms by default; it does not replace a mechanical interlock).
 - The panel updates the state and the button of each relay, and the counters of the second serial line, without being reloaded.
 - The task that watches the contactors no longer waits for the random generator while an analog input is being read.
