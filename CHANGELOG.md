@@ -27,6 +27,7 @@ All notable changes to this project are documented here.
 
 
 
+- The figures of the READMEs are brought up to date with the code, in the eight languages.
 ## [0.7.0] - Protected broker and security changes
 
 ### Fixed
